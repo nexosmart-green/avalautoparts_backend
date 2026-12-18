@@ -11,6 +11,7 @@ use App\Modules\Identidad\Application\Services\RegistroDeActividad;
 use App\Modules\Identidad\Contracts\IdentidadParametro;
 use App\Modules\Identidad\Domain\Enums\ResultadoActividad;
 use App\Modules\Identidad\Domain\Exceptions\CredencialesInvalidas;
+use App\Modules\Identidad\Domain\Exceptions\FueraDeHorario;
 use App\Modules\Identidad\Http\Middleware\CerrarSesionAlTerminarElTurno;
 use App\Modules\Identidad\Http\Requests\CambiarSucursalRequest;
 use App\Modules\Identidad\Http\Requests\LoginRequest;
@@ -65,6 +66,10 @@ final readonly class SesionController
             RateLimiter::hit($claveIp, $ventana);
 
             return ApiResponse::error($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, ['usuario' => [$e->getMessage()]]);
+        } catch (FueraDeHorario $e) {
+            RateLimiter::clear($claveUsuario);
+
+            return ApiResponse::error($e->getMessage(), Response::HTTP_FORBIDDEN, ['acceso' => FueraDeHorario::CODIGO]);
         }
 
         RateLimiter::clear($claveUsuario);
